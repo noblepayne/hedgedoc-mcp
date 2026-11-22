@@ -39,13 +39,14 @@ buildNpmPackage {
     node test/pbt-4-replace-lines.mjs
     node test/snapshot-gc.mjs
     node test/retry-safety.mjs
-    echo "=== remote-op-fold"; node test/remote-op-fold.mjs
-    echo "=== bin-launch"; node test/bin-launch.mjs
-    echo "=== arg-validation"; node test/arg-validation.mjs
-    # reconnect.mjs and worker-diagnostics.mjs spawn MCP children and are
-    # host tests. Run them with npm run test:socket / test:diagnostics, or in
-    # scripts/e2e.sh; the Nix sandbox does not give those children a reliable
-    # stdio/network environment.
+    node test/remote-op-fold.mjs
+    node test/bin-launch.mjs
+    node test/arg-validation.mjs
+    # These spawn MCP children. They must be git-tracked: the flake source is
+    # the git tree, and an untracked module compiles to an unresolvable
+    # specifier in the sandbox.
+    node test/reconnect.mjs
+    node test/worker-diagnostics.mjs
     runHook postCheck
   '';
 
