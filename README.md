@@ -117,7 +117,7 @@ Claude Desktop and other clients that use `mcpServers`:
 ```
 
 Restart the client after adding the entry. The tools appear under the server
-name you chose. For a one-page handoff to a new person, see
+name you chose. For a one-page agent setup guide, see
 [`docs/AGENT-SETUP.md`](docs/AGENT-SETUP.md).
 
 `HEDGEDOC_NOTE_ID` sets a default note. You can omit it and pass `note-id` on

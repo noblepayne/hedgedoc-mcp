@@ -1,7 +1,7 @@
-# Point an agent at hedgedoc-mcp
+# Agent setup
 
-This is the short version for a new person. The [README](../README.md) has the
-full reference.
+How to point an MCP-capable agent at a HedgeDoc instance. This is the short
+version; the [README](../README.md) is the full reference.
 
 ## 1. Install
 
@@ -23,12 +23,12 @@ node hedgedoc_mcp/multi.mjs
 
 ## 2. Get an account
 
-Ask Wes for a bot account. Use one bot per person, not a personal HedgeDoc
-login. The human account is for the browser; the MCP should authenticate as the
-bot so attribution and rotation stay clean.
+Ask the instance administrator for a dedicated bot account. Do not use a
+person's login. One bot per person keeps attribution clear and lets the
+password be rotated without touching a human account.
 
-Do not put the password in a git-tracked file. A local `opencode.json` that is
-gitignored is fine, but the password manager is the record.
+Keep the password in a password manager or a local file that is excluded from
+git. Do not commit it.
 
 ## 3. Configure the client
 
@@ -41,9 +41,9 @@ OpenCode, in a project or global `opencode.json`:
       "type": "local",
       "command": ["hedgedoc-mcp"],
       "environment": {
-        "HEDGEDOC_URL": "https://h.docs.lol",
-        "HEDGEDOC_EMAIL": "your-bot@example.com",
-        "HEDGEDOC_PASSWORD": "…",
+        "HEDGEDOC_URL": "https://<hedgedoc-host>",
+        "HEDGEDOC_EMAIL": "<bot-email>",
+        "HEDGEDOC_PASSWORD": "<bot-password>",
         "HEDGEDOC_CLIENT_MAJOR": "4",
         "HEDGEDOC_POLL_TIMEOUT_MS": "5000",
         "HEDGEDOC_MAX_NOTES": "2"
@@ -75,7 +75,7 @@ state. `doctor` is multi-only and never writes or kills.
 Read one section before touching anything:
 
 ```text
-read-section { "heading": "Picks", "includeSubsections": true }
+read-section { "heading": "<section>", "includeSubsections": true }
 ```
 
 ## 5. First edit
@@ -97,21 +97,21 @@ Use this loop every time:
 
 - Every write is CAS-gated on `base-rev` plus `base-hash`.
 - Dry-run first. A dry run writes nothing and has no `new-rev`.
-- Never use whole-document replace unless Wes asks explicitly.
-- Do not write to a live show doc without approval.
+- Never use whole-document replace unless the operator asks explicitly.
+- Do not write to a shared production document without approval.
 - Presence is advisory. The pre-emit overlap check and CAS are the gate.
 - `create-note` does not exist yet. A brand-new document still starts in the UI.
 
 ## 7. Copy-paste prompt for the agent
 
 ```text
-You have the hedgedoc MCP for https://h.docs.lol. Before any write, call
+You have the hedgedoc MCP for https://<hedgedoc-host>. Before any write, call
 get-status with waitMs 8000 and confirm writable is true. Read the target with
 read-note or read-section, then dry-run the edit with preview "region" and show
 me the preview. Apply only after I approve, using the same base-rev and
 base-hash. Never re-emit after applied-but-unconfirmed; re-read and check the
 hash. Use doctor for worker and socket health. Do not use whole-document
-replace, and do not write to a live show doc without my approval.
+replace, and do not write to a shared production document without my approval.
 ```
 
 ## 8. More detail
