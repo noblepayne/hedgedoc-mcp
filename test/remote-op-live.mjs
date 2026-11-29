@@ -132,6 +132,7 @@ try {
     text: '+ after remote op',
     'base-rev': st2.rev,
     'base-hash': st2.hash,
+    dryRun: false,
   }));
   check(wrote.status === 'confirmed' || wrote.verified === 'download-poll', `write after remote op (${JSON.stringify(wrote).slice(0, 120)})`);
 

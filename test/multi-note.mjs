@@ -73,6 +73,7 @@ const n = lines.indexOf(target) + 1;
 const w = await call('replace-lines', {
   'note-id': other, 'base-rev': b.rev, 'base-hash': b.hash,
   edits: [{ line: n, old: 'alpha line', new: 'alpha line [multi]' }],
+  dryRun: false,
 });
 assert(['download-poll', 'ack'].includes(w.verified), 'write to second note failed: ' + JSON.stringify(w));
 const a2 = await call('get-status');

@@ -42,6 +42,7 @@ buildNpmPackage {
     node test/remote-op-fold.mjs
     node test/bin-launch.mjs
     node test/arg-validation.mjs
+    node test/dry-run-default.mjs
     # These spawn MCP children. They must be git-tracked: the flake source is
     # the git tree, and an untracked module compiles to an unresolvable
     # specifier in the sandbox.

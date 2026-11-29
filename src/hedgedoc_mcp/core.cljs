@@ -1316,6 +1316,19 @@
                                    "use \"none\" instead of a boolean"
                                    (str "allowed: " (str/join ", " allowed)))})))))))
 
+(defn- apply-defaults
+  "Fill schema defaults after alias normalization and before validation. One
+   place owns defaulting, so a `dryRun` default of true cannot be bypassed by
+   a handler that forgets to check it."
+  [pname args]
+  (let [d (first (filter #(= pname (:name %)) schema/tool-defs))
+        props (:properties (:inputSchema d))]
+    (reduce (fn [m [k spec]]
+              (if (and (contains? spec :default) (not (contains? m k)))
+                (assoc m k (:default spec))
+                m))
+            args props)))
+
 (defn- execute-tool [handler args]
   (-> (js/Promise.resolve nil)
       (.then (fn [] (handler args)))
@@ -1361,7 +1374,8 @@
             (reply-ok id (is-error-result
                           (ex-info (str "unknown tool: " pname)
                                    {:code :unknown-tool :name pname})))
-            (-> (execute-tool (fn [raw] (let [a (normalize-args raw)]
+            (-> (execute-tool (fn [raw] (let [a (apply-defaults pname
+                                                               (normalize-args raw))]
                                           (validate-args! pname a)
                                           (h a)))
                               (or (:arguments params) {}))

@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- `dryRun` now defaults to `true` on every write tool. A call that omits it
+  returns a preview and emits nothing. To apply, pass `dryRun: false`.
+
+
 ## 0.2.4 — 2026-11-21
 
 ### Added

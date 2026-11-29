@@ -89,7 +89,7 @@ async function write(name, buildArgs, applied) {
   let last;
   for (let i = 0; i < ATTEMPTS; i++) {
     const st = await call('get-status');
-    const r = await call(name, buildArgs(st));
+    const r = await call(name, { ...buildArgs(st), dryRun: false });
     if (['download-poll', 'ack'].includes(r.verified)) return r;
     last = r;
     const n = await call('read-note');
@@ -238,6 +238,13 @@ check('S2 dry-run never writes', () => {
   }
   assert(String(s2a.preview).includes(String(targetLine)), 'preview not localized');
   assert(s2b.rev === st.rev && s2b.hash === st.hash, 'dry-run changed state');
+});
+const s2default = await call('replace-lines', { ...dryArgs });
+check('S2c dryRun defaults to true', () => {
+  assert(s2default['dry-run'] === true, 'omitted dryRun emitted a write');
+  assert(s2default.written === false && s2default['new-rev'] === undefined,
+    `default dryRun leaked a write: ${JSON.stringify(s2default).slice(0, 200)}`);
+  assert(s2default.status === 'dry-run', `wrong default status: ${s2default.status}`);
 });
 check('S2b preview modes: shape, affected line, nothing written', () => {
   for (const mode of ['window', 'region', 'tail']) {

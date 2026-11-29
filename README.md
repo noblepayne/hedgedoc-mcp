@@ -321,7 +321,7 @@ decide; a blind re-emit can duplicate the edit.
 | `sections` | `read-note` | `"all"` (default), `"none"`, or `"window"` for headings inside the returned slice. A boolean is rejected with a hint to use `"none"`. `get-status` still returns every heading. |
 | `base-rev`, `base-hash` | Every write | Taken from a fresh read. A stale base is refused. |
 | `startLine`, `endLine`, `oldText`, `newText` | `replace-range` | Inclusive 1-based range. `oldText` is the lines joined by `\n`, no trailing newline. `newText` may be multi-line; blank deletes the range. |
-| `dryRun` | Line and section writes, not `set-note` | Returns a numbered preview with `status: dry-run` and `written: false`, and emits nothing. Aliases: `dry-run`, `dry_run`, `dry-run?`. |
+| `dryRun` | Line and section writes, not `set-note` | Defaults to `true`; pass `false` to emit. Returns a numbered preview with `status: dry-run` and `written: false`, and emits nothing. Aliases: `dry-run`, `dry_run`, `dry-run?`. |
 | `preview` | `apply-ops`, `append-to-section`, `replace-lines`, `replace-range`, `insert-lines`, `delete-lines` | Dry-run only: `"window"` (default, six-line radius around the target), `"region"` (the whole affected range), or `"tail"` (its last 12 lines). `set-note` does not take it. |
 | `verify` | Line and section writes, not `set-note` | `false` skips the download poll and reports `verified: ack` once the revision has advanced and the intended content is visible locally, or `verified: emitted` when it cannot confirm. Alias: `verify?`. |
 | `regex`, `caseSensitive` | `search` | Aliases: `regex?`, `case-sensitive?`. |
@@ -332,7 +332,7 @@ against 0.2.0 keep working, and a conflict between an alias and its canonical
 spelling is rejected as `bad-args`.
 
 Typical loop: `get-status`, then `read-note` or `read-section`, then a dry run,
-then the write. On `stale-revision`, read again and use the new rev and hash. On
+then the same write with `dryRun: false`. On `stale-revision`, read again and use the new rev and hash. On
 `applied-but-unconfirmed`, re-read before doing anything else.
 
 ## Reconnect and retries

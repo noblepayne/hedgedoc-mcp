@@ -31,7 +31,7 @@
                                           :default "all"}}
                   :additionalProperties false}}
    {:name "apply-ops"
-    :description "CAS-gated write. Either caller :ops ([[tag value]] pairs, tag in retain/delete/insert, UTF-16 units, grapheme-safe, result under 100KB) or :new-section-text with :heading (replaces the section body only; the heading line is preserved, so do not include it in the text). Add includeSubsections true to replace the whole subtree instead (children included, heading line still preserved); :level 1..6 qualifies the heading when the same name exists at several levels. Include-flag rules: includeSubsections/:level are bad-args with raw :ops. Needs :base-rev + :base-hash from a fresh read; stale rejects with server rev/hash. :dryRun returns a numbered preview without emitting; :preview \"window\" (default, +-6 lines around the target), \"region\" (the whole affected range), or \"tail\" (the last 12 lines of it), capped at 200 lines / 4000 UTF-16 units."
+    :description "CAS-gated write. Either caller :ops ([[tag value]] pairs, tag in retain/delete/insert, UTF-16 units, grapheme-safe, result under 100KB) or :new-section-text with :heading (replaces the section body only; the heading line is preserved, so do not include it in the text). Add includeSubsections true to replace the whole subtree instead (children included, heading line still preserved); :level 1..6 qualifies the heading when the same name exists at several levels. Include-flag rules: includeSubsections/:level are bad-args with raw :ops. Needs :base-rev + :base-hash from a fresh read; stale rejects with server rev/hash. :dryRun defaults to true and returns a numbered preview without emitting; pass false to emit; :preview \"window\" (default, +-6 lines around the target), \"region\" (the whole affected range), or \"tail\" (the last 12 lines of it), capped at 200 lines / 4000 UTF-16 units."
     :inputSchema {:type "object"
                   :properties {:base-rev {:type "integer"}
                                :base-hash {:type "string"}
@@ -41,14 +41,14 @@
                                :occurrence {:type "integer" :minimum 0}
                                :level {:type "integer" :minimum 1 :maximum 6}
                                :includeSubsections {:type "boolean" :default false}
-                               :dryRun {:type "boolean"}
+                               :dryRun {:type "boolean" :default true}
                                :preview {:enum ["window" "region" "tail"]
                                          :default "window"}
                                :verify {:type "boolean"}}
                   :required ["base-rev" "base-hash"]
                   :additionalProperties false}}
    {:name "append-to-section"
-    :description "Pure insert of :text at the end of :heading's section (before the next heading). includeSubsections true appends after the last child of that subtree, keeping the blank line before the next sibling; :level 1..6 qualifies the heading. Same CAS/overlap/retry core as apply-ops; no separate path. :dryRun returns a numbered preview of the insertion; :preview picks window (+-6 lines around the target), region (the inserted block), or tail (its last 12 lines)."
+    :description "Pure insert of :text at the end of :heading's section (before the next heading). includeSubsections true appends after the last child of that subtree, keeping the blank line before the next sibling; :level 1..6 qualifies the heading. Same CAS/overlap/retry core as apply-ops; no separate path. :dryRun defaults to true and returns a numbered preview of the insertion; pass false to emit; :preview picks window (+-6 lines around the target), region (the inserted block), or tail (its last 12 lines)."
     :inputSchema {:type "object"
                   :properties {:heading {:type "string"}
                                :base-rev {:type "integer"}
@@ -57,14 +57,14 @@
                                :occurrence {:type "integer" :minimum 0}
                                :level {:type "integer" :minimum 1 :maximum 6}
                                :includeSubsections {:type "boolean" :default false}
-                               :dryRun {:type "boolean"}
+                               :dryRun {:type "boolean" :default true}
                                :preview {:enum ["window" "region" "tail"]
                                          :default "window"}
                                :verify {:type "boolean"}}
                   :required ["heading" "base-rev" "base-hash" "text"]
                   :additionalProperties false}}
    {:name "replace-lines"
-    :description "Line-oriented CAS write: edits [{:line (1-based) :old (exact current line) :new (single-line replacement)}], applied bottom-up. Rejects :line-mismatch / :line-out-of-range / :duplicate-line. Same CAS, overlap-abort and verification core as apply-ops; supports :dryRun, :preview (window/region/tail) and :verify false."
+    :description "Line-oriented CAS write: edits [{:line (1-based) :old (exact current line) :new (single-line replacement)}], applied bottom-up. Rejects :line-mismatch / :line-out-of-range / :duplicate-line. Same CAS, overlap-abort and verification core as apply-ops; supports :dryRun (default true, pass false to emit), :preview (window/region/tail) and :verify false."
     :inputSchema {:type "object"
                   :properties {:base-rev {:type "integer"}
                                :base-hash {:type "string"}
@@ -74,40 +74,40 @@
                                                             :old {:type "string"}
                                                             :new {:type "string"}}
                                                :required ["line" "old" "new"]}}
-                               :dryRun {:type "boolean"}
+                               :dryRun {:type "boolean" :default true}
                                :preview {:enum ["window" "region" "tail"]
                                          :default "window"}
                                :verify {:type "boolean"}}
                   :required ["base-rev" "base-hash" "edits"]
                   :additionalProperties false}}
    {:name "insert-lines"
-    :description "Insert text (one or more lines) before 1-based :line; :line = total+1 appends. Same CAS/verify core as apply-ops; :dryRun, :preview (window/region/tail) and :verify supported."
+    :description "Insert text (one or more lines) before 1-based :line; :line = total+1 appends. Same CAS/verify core as apply-ops; :dryRun (default true, pass false to emit), :preview (window/region/tail) and :verify supported."
     :inputSchema {:type "object"
                   :properties {:base-rev {:type "integer"}
                                :base-hash {:type "string"}
                                :line {:type "integer" :minimum 1}
                                :text {:type "string"}
-                               :dryRun {:type "boolean"}
+                               :dryRun {:type "boolean" :default true}
                                :preview {:enum ["window" "region" "tail"]
                                          :default "window"}
                                :verify {:type "boolean"}}
                   :required ["base-rev" "base-hash" "line" "text"]
                   :additionalProperties false}}
    {:name "delete-lines"
-    :description "Delete :count lines (default 1) starting at 1-based :line. Refuses to run past the end. Same CAS/verify core; :dryRun previews the removed lines with :preview window/region/tail."
+    :description "Delete :count lines (default 1) starting at 1-based :line. Refuses to run past the end. Same CAS/verify core; :dryRun defaults true and previews the removed lines with :preview window/region/tail; pass false to emit."
     :inputSchema {:type "object"
                   :properties {:base-rev {:type "integer"}
                                :base-hash {:type "string"}
                                :line {:type "integer" :minimum 1}
                                :count {:type "integer" :minimum 1}
-                               :dryRun {:type "boolean"}
+                               :dryRun {:type "boolean" :default true}
                                :preview {:enum ["window" "region" "tail"]
                                          :default "window"}
                                :verify {:type "boolean"}}
                   :required ["base-rev" "base-hash" "line"]
                   :additionalProperties false}}
    {:name "replace-range"
-    :description "Replace an explicit line range (1-based, inclusive startLine..endLine) with newText, which may be multi-line. oldText must equal the current lines startLine..endLine joined by LF with no trailing newline: a mismatch is range-mismatch with expected/actual, a bad range is range-out-of-range, and a trailing newline in oldText is bad-args. The replacement consumes the newline after endLine, so line counts may change. Empty or whitespace-only newText deletes the range (deleting the whole document leaves a one-line blank document); identical old/new is a no-op. Same CAS/overlap/verify core as replace-lines; supports :dryRun, :preview (window/region/tail) and :verify false."
+    :description "Replace an explicit line range (1-based, inclusive startLine..endLine) with newText, which may be multi-line. oldText must equal the current lines startLine..endLine joined by LF with no trailing newline: a mismatch is range-mismatch with expected/actual, a bad range is range-out-of-range, and a trailing newline in oldText is bad-args. The replacement consumes the newline after endLine, so line counts may change. Empty or whitespace-only newText deletes the range (deleting the whole document leaves a one-line blank document); identical old/new is a no-op. Same CAS/overlap/verify core as replace-lines; supports :dryRun (default true, pass false to emit), :preview (window/region/tail) and :verify false."
     :inputSchema {:type "object"
                   :properties {:base-rev {:type "integer"}
                                :base-hash {:type "string"}
@@ -115,7 +115,7 @@
                                :endLine {:type "integer" :minimum 1}
                                :oldText {:type "string"}
                                :newText {:type "string"}
-                               :dryRun {:type "boolean"}
+                               :dryRun {:type "boolean" :default true}
                                :preview {:enum ["window" "region" "tail"]
                                          :default "window"}
                                :verify {:type "boolean"}}

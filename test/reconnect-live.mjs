@@ -125,7 +125,7 @@ try {
   assert(line > 0, 'alpha line missing');
   const ins = await call('insert-lines', {
     'base-rev': recovered.rev, 'base-hash': recovered.hash,
-    line, text: '+ reconnect probe',
+    line, text: '+ reconnect probe', dryRun: false,
   });
   check('write after reconnect is confirmed', () => {
     assert(ins.status === 'confirmed', `status ${ins.status}`);
@@ -134,7 +134,7 @@ try {
   const mid = await call('read-note', { limit: 50 });
   check('probe is present', () => assert(String(mid.content).includes('+ reconnect probe'), 'missing'));
   const del = await call('delete-lines', {
-    'base-rev': mid.rev, 'base-hash': mid.hash, line, count: 1,
+    'base-rev': mid.rev, 'base-hash': mid.hash, line, count: 1, dryRun: false,
   });
   check('restore write is confirmed', () => assert(del.status === 'confirmed', `status ${del.status}`));
   const back = await call('read-note', { limit: 50 });
