@@ -15,10 +15,9 @@ note text). If the note moved, the write is refused and nothing is sent. By
 default, if it lands, the server reads the edited region back through
 HedgeDoc's download endpoint before reporting success.
 
-It was built for [LINUX Unplugged](https://linuxunplugged.com) show notes, where
-two hosts and an agent work on the same document before a show. Nothing in it is
-specific to that show, and it targets any HedgeDoc 1.12 note your account can
-edit.
+It was built for live collaborative notes, where a person and an agent edit the
+same document at the same time. Nothing in it is specific to one show or one
+team, and it targets any HedgeDoc 1.12 note your account can edit.
 
 Unofficial client. Not affiliated with or endorsed by the HedgeDoc project.
 
@@ -202,7 +201,7 @@ The example is abridged. The full result also carries `would-be-hash`,
 }
 ```
 
-A dry run on the five write tools also returns `preview-mode` (the mode you
+A dry run on the six line and section write tools also returns `preview-mode` (the mode you
 asked for), `preview-lines` (`start-line` and `end-line` for the returned
 window), `preview-total-lines` (lines in the affected range before truncation),
 and `preview-truncated` (true when the mode does not show the whole range). A
@@ -210,8 +209,8 @@ preview stops at 200 lines or 4000 UTF-16 units of rendered text, whichever
 comes first, and it keeps whole lines. These keys appear on dry runs only; an
 actual write keeps the success shape below.
 
-If the preview looks right, call the same tool with `dryRun: false`. A write that
-lands reports how the server checked it:
+If the preview looks right, call the same tool with `dryRun: false`. With the
+default verification, a write that lands reports how the server checked it:
 
 ```json
 {
@@ -222,15 +221,19 @@ lands reports how the server checked it:
 }
 ```
 
-The full result adds `preview`, `via`, and `op-id`.
+The full result adds `preview`, `via`, and `op-id`. With `verify: false`, the
+fast path may return `verified: "ack"` and no `status` field, or
+`verified: "emitted"` when the revision advanced but the local copy did not
+hold the intended content in time. Treat `emitted` as unconfirmed and re-read.
 
 | `verified` | Meaning |
 |---|---|
 | `download-poll` | The edited region was read back from HedgeDoc's `/download` endpoint. |
-| `ack` | `verify: false`. The server waits up to 1.5 s for the revision to advance and its local copy of the note to hold the new content, without polling the document. |
+| `ack` | `verify: false`. The revision advanced and the local copy holds the new content. |
+| `emitted` | `verify: false`. The op was sent and the revision advanced, but the local copy did not confirm the intended content in 1.5 s. Re-read before deciding. |
 
-A timeout is `status: applied-but-unconfirmed`, not success: the op may have
-landed. Re-read the note and decide from there.
+A timeout with the default verification is `status: applied-but-unconfirmed`,
+not success: the op may have landed. Re-read the note and decide from there.
 
 ## How writes are gated
 
@@ -318,9 +321,9 @@ decide; a blind re-emit can duplicate the edit.
 | `sections` | `read-note` | `"all"` (default), `"none"`, or `"window"` for headings inside the returned slice. A boolean is rejected with a hint to use `"none"`. `get-status` still returns every heading. |
 | `base-rev`, `base-hash` | Every write | Taken from a fresh read. A stale base is refused. |
 | `startLine`, `endLine`, `oldText`, `newText` | `replace-range` | Inclusive 1-based range. `oldText` is the lines joined by `\n`, no trailing newline. `newText` may be multi-line; blank deletes the range. |
-| `dryRun` | Write tools | Returns a numbered preview with `status: dry-run` and `written: false`, and emits nothing. Aliases: `dry-run`, `dry_run`, `dry-run?`. |
+| `dryRun` | Line and section writes, not `set-note` | Returns a numbered preview with `status: dry-run` and `written: false`, and emits nothing. Aliases: `dry-run`, `dry_run`, `dry-run?`. |
 | `preview` | `apply-ops`, `append-to-section`, `replace-lines`, `replace-range`, `insert-lines`, `delete-lines` | Dry-run only: `"window"` (default, six-line radius around the target), `"region"` (the whole affected range), or `"tail"` (its last 12 lines). `set-note` does not take it. |
-| `verify` | Write tools | `false` skips the download poll and reports `verified: ack` once the revision has advanced and the intended content is visible locally. Alias: `verify?`. |
+| `verify` | Line and section writes, not `set-note` | `false` skips the download poll and reports `verified: ack` once the revision has advanced and the intended content is visible locally, or `verified: emitted` when it cannot confirm. Alias: `verify?`. |
 | `regex`, `caseSensitive` | `search` | Aliases: `regex?`, `case-sensitive?`. |
 | `force`, `reason` | `set-note` | Required. `set-note` takes none of the flags above. |
 
@@ -343,8 +346,6 @@ A write that emitted may have landed; a client must re-read before deciding.
 | `emit-in-flight` | Read status, wait for the in-flight write to settle. Never re-emit. |
 | `applied-but-unconfirmed` | Re-read. If the rev did not advance, decide. Do not blind re-emit. |
 | `stale-revision`, `rev-unknown` | Fresh read, rebuild the edit, new op. |
-| `rate-limited` | Retry after `retryAfterMs`; no note was created. |
-| `create-unknown` | Operator checks the instance's recent notes. Never retry the POST. |
 
 `get-status` with `waitMs` triggers a throttled reconnect while disconnected.
 `forceReconnect: true` disposes and reconnects now, but refuses while a write is
