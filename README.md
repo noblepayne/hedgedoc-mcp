@@ -117,8 +117,7 @@ Claude Desktop and other clients that use `mcpServers`:
 ```
 
 Restart the client after adding the entry. The tools appear under the server
-name you chose. For a one-page agent setup guide, see
-[`docs/AGENT-SETUP.md`](docs/AGENT-SETUP.md).
+name you chose.
 
 `HEDGEDOC_NOTE_ID` sets a default note. You can omit it and pass `note-id` on
 every call instead, which is useful when the agent should not have a default
@@ -148,11 +147,29 @@ OT room, so use a registered bot account for edits.
 
 ## First edit
 
-Start the client and give the agent the note id. A useful first prompt:
+Start the client and give the agent the note id. A prompt that works well:
 
-> Use the `hedgedoc` tools for note `<note-id>`. Call `get-status` until the rev
-> is no longer -1, read the section you want to change, and dry-run a line edit.
-> Show me the preview and do not write until I say so.
+> You have the `hedgedoc` tools for note `<note-id>`. Before any write, call
+> `get-status` with `waitMs: 8000` and confirm `writable` is true. Read the
+> target with `read-note` or `read-section`, then dry-run the edit with
+> `preview: "region"` and show me the preview. Apply only after I approve, using
+> the same `base-rev` and `base-hash`. Never re-emit after
+> `applied-but-unconfirmed`; re-read and check the hash. On `stale-revision` or
+> `rev-unknown`, re-read and rebuild the edit. Do not use whole-document
+> replace, and do not write to a shared production document without my
+> approval.
+
+The loop:
+
+1. `get-status` with `waitMs` until `writable` is true.
+2. `read-note` or `read-section`; keep `rev` and `hash`.
+3. Dry-run the write with `preview: "region"` or `"tail"`.
+4. Apply the same call with `dryRun: false`.
+5. Confirm `status: "confirmed"` and the new rev/hash.
+6. On `applied-but-unconfirmed`, re-read before deciding. Never blind re-emit.
+
+There is no `create-note` tool yet. Create the document in the HedgeDoc UI, or
+POST `/new` with an authenticated session, then give the agent the note id.
 
 The first `get-status` can return `rev: -1` and `connected: false` while the
 server logs in and joins the note. Call it again after a second, or pass
