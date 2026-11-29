@@ -27,8 +27,8 @@ Unofficial client. Not affiliated with or endorsed by the HedgeDoc project.
 |---|---|
 | Version | `0.2.4` |
 | HedgeDoc 1.12 | Tested |
-| HedgeDoc 1.11 | Expected to work, not exercised yet |
-| HedgeDoc 1.10 and older | Refused at connect (they use Socket.IO 2) |
+| HedgeDoc 1.11 | Expected with Socket.IO 4, not exercised yet |
+| HedgeDoc 1.7 to 1.10 | Supported with `HEDGEDOC_CLIENT_MAJOR=2`, not exercised |
 | HedgeDoc 2 | Not supported |
 | Install | Nix is supported today; the npm package is not published yet |
 
@@ -306,7 +306,7 @@ decide; a blind re-emit can duplicate the edit.
 | `delete-lines` | Deletes a line range, one line by default. Refuses to run past the end of the note. |
 | `search` | Searches lines by substring or regex, case insensitive by default. |
 | `presence` | Reports users and selection data, advisory only; the gate is the pre-emit overlap check inside `apply-ops`. |
-| `list-notes` | Lists notes with a live worker, the default note, and a `workers` array with pid, version, connected, writable, last connect, and reconnect attempts. |
+| `list-notes` | Multi-note binary only. Lists notes with a live worker, the default note, and a `workers` array with pid, version, connected, writable, last connect, and reconnect attempts. |
 | `doctor` | Read-only health report in multi mode: server status, per-worker socket/rev/hash, heartbeat registry, duplicate note ids, and version mismatch. It never kills or reaps. |
 | `set-note` | Replaces the whole document under the gate; only with `HEDGEDOC_ENABLE_SET_NOTE`. |
 
@@ -321,7 +321,7 @@ decide; a blind re-emit can duplicate the edit.
 | `sections` | `read-note` | `"all"` (default), `"none"`, or `"window"` for headings inside the returned slice. A boolean is rejected with a hint to use `"none"`. `get-status` still returns every heading. |
 | `base-rev`, `base-hash` | Every write | Taken from a fresh read. A stale base is refused. |
 | `startLine`, `endLine`, `oldText`, `newText` | `replace-range` | Inclusive 1-based range. `oldText` is the lines joined by `\n`, no trailing newline. `newText` may be multi-line; blank deletes the range. |
-| `dryRun` | Line and section writes, not `set-note` | Defaults to `true`; pass `false` to emit. Returns a numbered preview with `status: dry-run` and `written: false`, and emits nothing. Aliases: `dry-run`, `dry_run`, `dry-run?`. |
+| `dryRun` | Line and section writes, not `set-note` | Defaults to `true`; pass `false` to emit. Returns a numbered preview with `status: dry-run` and `written: false`, and emits nothing. Aliases: `dry-run`, `dry_run`, `dry-run?`, `dryRun?`. |
 | `preview` | `apply-ops`, `append-to-section`, `replace-lines`, `replace-range`, `insert-lines`, `delete-lines` | Dry-run only: `"window"` (default, six-line radius around the target), `"region"` (the whole affected range), or `"tail"` (its last 12 lines). `set-note` does not take it. |
 | `verify` | Line and section writes, not `set-note` | `false` skips the download poll and reports `verified: ack` once the revision has advanced and the intended content is visible locally, or `verified: emitted` when it cannot confirm. Alias: `verify?`. |
 | `regex`, `caseSensitive` | `search` | Aliases: `regex?`, `case-sensitive?`. |
