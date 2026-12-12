@@ -139,6 +139,7 @@ open.
 | `HEDGEDOC_IDLE_MS` | no | Presence idle threshold, in ms. Default 30000. |
 | `HEDGEDOC_ALLOW_GUEST_WRITES` | no | Allow writes over a guest session. Most HedgeDoc 1.12 instances still refuse the room join. |
 | `HEDGEDOC_ENABLE_SET_NOTE` | no | Expose the gated whole-document replace tool. |
+| `HEDGEDOC_CREATE_STATE_DIR` | no | Absolute, owner-only (0700) durable directory for private `create-note` request receipts. Leave unset to hide the tool. |
 
 Auth is email plus password, a session cookie, or a guest session for reads.
 Guest writes are best effort: on 1.11 and 1.12 a guest usually cannot join the
@@ -167,8 +168,39 @@ The loop:
 5. Confirm `status: "confirmed"` and the new rev/hash.
 6. On `applied-but-unconfirmed`, re-read before deciding. Never blind re-emit.
 
-There is no `create-note` tool yet. Create the document in the HedgeDoc UI, or
-POST `/new` with an authenticated session, then give the agent the note id.
+### Create a private note or copy a template
+
+On HedgeDoc 1.12, enable the multi-note supervisor’s `create-note`
+with a registered account and an absolute, owner-only durable directory
+(`HEDGEDOC_CREATE_STATE_DIR`). HTTPS is required outside loopback tests. No
+whole-document replacement flag is needed.
+
+- Raw Markdown: `{"requestId":"unique-intent-001","markdown":"# New note\n"}`.
+- Existing template: `{"requestId":"unique-intent-002","sourceNoteId":"template-id"}`.
+
+Pass exactly one input. The source Markdown is not modified. Copying preserves
+front matter, final newlines, and Unicode. It does not copy permissions,
+revision history, or attachment access. Raw Markdown uses LF line endings.
+The new note is private to the authenticated owner and is not published or shared.
+An owner can deliberately change permissions later.
+
+HedgeDoc applies the instance default permission to new notes. The tool sends
+only a fixed, nonsensitive placeholder to its creation endpoint, then sets the
+note to private and checks that anonymous reads are denied before inserting
+content. It returns the new URL only after exact readback and a second privacy
+check. A failure may leave a placeholder or private note rather than deleting
+anything to recover.
+
+Use the same request ID for one intended creation, including after a timeout.
+The journal reserves it before POST and returns a stored receipt on confirmed
+replay. It never re-POSTs after an uncertain result, including after restart
+as long as the journal survives. For `create-unconfirmed`, check the owner's
+notes before attempting another creation; a fresh request ID is **not** a retry.
+When a destination was identified, its ID is retained in the private journal
+for reconciliation without returning an unverified link.
+Preserve the directory across upgrades and share it among supervisor processes
+serving the same account/instance. It stores hashes and receipts, not Markdown
+or credentials.
 
 The first `get-status` can return `rev: -1` and `connected: false` while the
 server logs in and joins the note. Call it again after a second, or pass
@@ -295,6 +327,7 @@ decide; a blind re-emit can duplicate the edit.
 
 | Tool | What it does |
 |---|---|
+| `create-note` | Multi-note supervisor only, opt-in. Creates a fresh private note from raw Markdown or a source note ID; requires a durable request ID. |
 | `get-status` | Reports revision, hash, headings, idle time, rev velocity, auth kind, connection state, `writable`, and worker/socket diagnostics. `waitMs` waits and triggers a throttled reconnect; `forceReconnect` disposes and reconnects now. |
 | `read-section` | Returns one heading's content with UTF-16 offsets. `occurrence` picks among duplicate headings, `level` narrows by heading level, and `includeSubsections` reads the whole subtree. A subtree read can be written back with the same flags. |
 | `read-note` | Returns the note, or a page of lines, with front matter and heading line numbers. `sections` controls the heading list. |
@@ -314,7 +347,7 @@ decide; a blind re-emit can duplicate the edit.
 
 | Argument | Tools | Notes |
 |---|---|---|
-| `note-id` | Every tool except `list-notes` and `doctor`, in the multi-note binary | Selects the worker. The single-note `core.mjs` rejects it. |
+| `note-id` | Every tool except `list-notes`, `doctor`, and `create-note`, in the multi-note binary | Selects the worker. The single-note `core.mjs` rejects it. |
 | `waitMs` | `get-status` | Integer 0..15000, default 0. Waits up to that many ms for boot to land and triggers a throttled reconnect while disconnected, then returns the status with `waitedMs`. |
 | `forceReconnect` | `get-status` | Boolean. Disposes the socket and reconnects now. Refuses with `force-reconnect-blocked` while a write is in flight. |
 | `level`, `includeSubsections` | `read-section`, `apply-ops`, `append-to-section` | `level` is 1..6 and filters without a fallback. `includeSubsections: true` reads or writes from after the heading line to the next heading at or above that level, or to the document end. A subtree read returns `writeRoundTrip: true` and echoes `heading`, `level`, `occurrence`, and `includeSubsections`; there is no nested anchor object. Raw ops plus either flag is `bad-args`. |
@@ -415,6 +448,7 @@ npm run build
 npm run test:pbt
 node test/snapshot-gc.mjs
 node test/retry-safety.mjs
+node test/create-note.mjs
 node test/remote-op-fold.mjs
 node test/bin-launch.mjs
 node test/arg-validation.mjs
