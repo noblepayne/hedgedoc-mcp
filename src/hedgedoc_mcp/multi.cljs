@@ -8,7 +8,8 @@
             [hedgedoc-mcp.schema :as schema]
             ["node:readline" :as rl]
             ["node:child_process" :as cp]
-            ["node:url" :refer [fileURLToPath]]))
+            ["node:url" :refer [fileURLToPath]]
+            ["../bin/create-note.mjs" :refer [createNote createNoteDefinition]]))
 
 (def server-name "hedgedoc-mcp")
 (def server-version "0.2.4")
@@ -402,6 +403,22 @@
 (defn- reply-error [id msg]
   (send! {:jsonrpc "2.0" :id id :error {:code -32602 :message msg}}))
 
+(defn- handle-create-note [id args]
+  (let [reply (fn [payload bad?]
+                (send! {:jsonrpc "2.0" :id id
+                        :result {:content [{:type "text"
+                                            :text (js/JSON.stringify (clj->js payload))}]
+                                 :isError bad?}}))]
+    (-> (createNote args)
+        (.then (fn [result] (reply result false)))
+        (.catch (fn [error]
+                  (let [code (.-code error)
+                        known? (and (string? code)
+                                    (or (= code "bad-args") (str/starts-with? code "create-")))]
+                    (reply {:code (if known? code "create-failed")
+                            :message (if known? (.-message error) "Private creation failed before it could be confirmed.")}
+                           true)))))))
+
 (defn- handle-call [id params]
   (let [name (aget params "name")
         args (aget params "arguments")]
@@ -411,6 +428,9 @@
 
       (= name "list-notes")
       (handle-list-notes id)
+
+      (= name "create-note")
+      (handle-create-note id args)
 
       ;; Supervisor-owned, before note resolution: doctor takes no note-id and
       ;; is never forwarded to a worker.
@@ -458,7 +478,9 @@
 
             (= method "tools/list")
             (when (some? id)
-              (send! {:jsonrpc "2.0" :id id :result {:tools (defs-with-note-id)}}))
+              (send! {:jsonrpc "2.0" :id id :result {:tools (cond-> (defs-with-note-id)
+                                                                   (env-get "HEDGEDOC_CREATE_STATE_DIR")
+                                                                   (conj createNoteDefinition))}}))
 
             (= method "tools/call")
             (when (some? id) (handle-call id params))

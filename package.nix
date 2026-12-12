@@ -39,6 +39,7 @@ buildNpmPackage {
     node test/pbt-4-replace-lines.mjs
     node test/snapshot-gc.mjs
     node test/retry-safety.mjs
+    node test/create-note.mjs
     node test/remote-op-fold.mjs
     node test/bin-launch.mjs
     node test/arg-validation.mjs
@@ -56,6 +57,7 @@ buildNpmPackage {
     mkdir -p $out/lib/hedgedoc-mcp $out/bin
     npm prune --omit=dev
     cp -r hedgedoc_mcp $out/lib/hedgedoc-mcp/
+    install -Dm644 bin/create-note.mjs $out/lib/hedgedoc-mcp/bin/create-note.mjs
     cp -r node_modules $out/lib/hedgedoc-mcp/
     # The compiled output imports the Squint runtime at load time. It is a
     # runtime dependency (not just a compiler), so prove it survived the prune.
